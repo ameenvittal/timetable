@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import crypto from "node:crypto";
 import { ObjectId } from "mongodb";
-import { getDb } from "./db";
+import { getDb } from "./db.js";
 import {
   buildClearSessionCookie,
   buildSessionCookie,
@@ -11,8 +11,8 @@ import {
   signSessionToken,
   verifyPassword,
   verifySessionToken,
-} from "./auth";
-import { validatePersonCsvFormat } from "./csvValidator";
+} from "./auth.js";
+import { validatePersonCsvFormat } from "./csvValidator.js";
 
 interface UserDoc {
   _id: ObjectId;
@@ -214,10 +214,14 @@ export async function handleApiRequest(
     const method = (req.method || "GET").toUpperCase();
     const rawUrl = req.url || "/";
     const parsedUrl = new URL(rawUrl, "http://localhost");
-    let pathname = parsedUrl.pathname;
+    const rewrittenPath = parsedUrl.searchParams.get("__path");
+    let pathname =
+      rewrittenPath !== null
+        ? `/${rewrittenPath.replace(/^\/+/, "")}`
+        : parsedUrl.pathname;
 
     // Normalize whether mounted at /api or full path
-    if (pathname.startsWith("/api")) {
+    if (pathname === "/api" || pathname.startsWith("/api/")) {
       pathname = pathname.slice(4) || "/";
     }
 
